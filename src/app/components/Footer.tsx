@@ -1,11 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, ArrowRight } from 'lucide-react';
+import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, ArrowRight, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import logoUrl from '../assets/sjp-logo-latest.jpeg';
 
 export const Footer: React.FC = () => {
   const { t, categoryLabel } = useLanguage();
+  const contactAddress = 'Plot no 29 Behind T.B.Ward Indira Nagar Nagpur - 440003';
+  const contactPhone = '+91 9764673503';
+  const telPhone = '9764673503';
+  const whatsappLink =
+    'https://wa.me/919764673503?text=Hello%2C%20I%20want%20to%20know%20more%20about%20Sai%20Jyothi%20Publication.';
+  const mapLink =
+    'https://www.google.com/maps/search/?api=1&query=Plot%20no%2029%20Behind%20T.B.Ward%20Indira%20Nagar%20Nagpur%20440003';
 
   return (
     <footer className="relative mt-20 overflow-hidden bg-slate-950 text-slate-300">
@@ -114,7 +121,7 @@ export const Footer: React.FC = () => {
                 <Link to="/events" className="transition hover:text-cyan-200">Events</Link>
               </li>
               <li>
-                <Link to="/feedback" className="transition hover:text-cyan-200">Feedback</Link>
+                <Link to="/testimonials" className="transition hover:text-cyan-200">Testimonials</Link>
               </li>
               <li>
                 <Link to="/distributors" className="transition hover:text-cyan-200">Distributors</Link>
@@ -142,18 +149,29 @@ export const Footer: React.FC = () => {
             <ul className="space-y-3.5 text-sm">
               <li className="rounded-xl border border-white/10 bg-white/5 p-3">
                 <a
-                  href="https://www.google.com/maps/search/?api=1&query=43HQ%2BPG6%20jattarodi%2C%20Indra%20Nagar%2C%20Nagpur%2C%20Maharashtra%20440003"
+                  href={mapLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-start transition hover:text-cyan-200"
                 >
                   <MapPin className="mr-2 h-4 w-4 flex-shrink-0 text-cyan-300" />
-                  <span>43HQ+PG6 jattarodi, Indra Nagar, Nagpur, Maharashtra 440003</span>
+                  <span>{contactAddress}</span>
                 </a>
               </li>
               <li className="flex items-center rounded-xl border border-white/10 bg-white/5 p-3">
                 <Phone className="mr-2 h-4 w-4 flex-shrink-0 text-cyan-300" />
-                <a href="tel:9923693506" className="transition hover:text-cyan-200">+91 9923693506</a>
+                <a href={`tel:${telPhone}`} className="transition hover:text-cyan-200">{contactPhone}</a>
+              </li>
+              <li className="flex items-center rounded-xl border border-white/10 bg-white/5 p-3">
+                <MessageCircle className="mr-2 h-4 w-4 flex-shrink-0 text-cyan-300" />
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-cyan-200"
+                >
+                  WhatsApp: {contactPhone}
+                </a>
               </li>
               <li className="flex items-center rounded-xl border border-white/10 bg-white/5 p-3">
                 <Mail className="mr-2 h-4 w-4 flex-shrink-0 text-cyan-300" />

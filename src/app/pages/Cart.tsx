@@ -6,6 +6,7 @@ import { useBooks } from '../contexts/BooksContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { toast } from 'sonner';
 import type { Book } from '../types/book';
+import { BookCoverImage } from '../components/BookCoverImage';
 
 export const Cart: React.FC = () => {
   const { cart, removeFromCart, updateQuantity, cartTotal, cartCount, addToCart, isCartReady } = useCart();
@@ -159,7 +160,7 @@ export const Cart: React.FC = () => {
             {cart.map((item) => (
               <div key={item.id} className="bg-white rounded-lg shadow-md p-6 flex flex-col sm:flex-row gap-6">
                 <Link to={`/book/${item.id}`} className="flex-shrink-0">
-                  <img
+                  <BookCoverImage
                     src={item.image}
                     alt={item.title}
                     className="w-32 h-48 object-cover rounded-lg shadow-sm hover:shadow-md transition"
@@ -269,7 +270,7 @@ export const Cart: React.FC = () => {
                   className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden">
-                    <img
+                    <BookCoverImage
                       src={book.image}
                       alt={book.title}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"

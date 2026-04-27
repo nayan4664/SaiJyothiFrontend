@@ -1,12 +1,5 @@
 import type { Book } from '../types/book';
-
-const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'http://localhost:8080/api';
-
-const getAuthHeaders = (token: string) => ({
-  'Content-Type': 'application/json',
-  Authorization: `Bearer ${token}`,
-});
+import { apiClient } from './api-client';
 
 export interface CartItem extends Book {
   quantity: number;
@@ -18,11 +11,6 @@ export interface CartResponse {
   items: CartItem[];
   itemCount: number;
   subtotal: number;
-}
-
-interface ApiErrorResponse {
-  message?: string;
-  validationErrors?: Record<string, string>;
 }
 
 interface BackendCartItem {
@@ -49,27 +37,6 @@ interface BackendCartResponse {
   subtotal: number;
 }
 
-const parseJson = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-
-    try {
-      const payload = (await response.json()) as ApiErrorResponse;
-      if (payload.validationErrors && Object.keys(payload.validationErrors).length > 0) {
-        message = Object.values(payload.validationErrors)[0] ?? message;
-      } else if (payload.message) {
-        message = payload.message;
-      }
-    } catch {
-      // Ignore parse errors.
-    }
-
-    throw new Error(message);
-  }
-
-  return response.json() as Promise<T>;
-};
-
 const mapCartResponse = (response: BackendCartResponse): CartResponse => ({
   userId: response.userId,
   itemCount: response.itemCount,
@@ -94,45 +61,23 @@ const mapCartResponse = (response: BackendCartResponse): CartResponse => ({
 
 export const cartApi = {
   async getCart(token: string): Promise<CartResponse> {
-    const response = await fetch(`${API_BASE_URL}/cart`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    return mapCartResponse(await parseJson<BackendCartResponse>(response));
+    return mapCartResponse(await apiClient.get<BackendCartResponse>('/cart', token));
   },
 
   async addOrUpdateItem(token: string, bookId: number, quantity: number): Promise<CartResponse> {
-    const response = await fetch(`${API_BASE_URL}/cart/items`, {
-      method: 'POST',
-      headers: getAuthHeaders(token),
-      body: JSON.stringify({ bookId, quantity }),
-    });
-
-    return mapCartResponse(await parseJson<BackendCartResponse>(response));
+    const response = await apiClient.post<BackendCartResponse>(
+      '/cart/items',
+      { bookId: Math.floor(bookId), quantity: Math.floor(quantity) },
+      token
+    );
+    return mapCartResponse(response);
   },
 
   async removeItem(token: string, bookId: number): Promise<CartResponse> {
-    const response = await fetch(`${API_BASE_URL}/cart/items/${bookId}`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    return mapCartResponse(await parseJson<BackendCartResponse>(response));
+    return mapCartResponse(await apiClient.delete<BackendCartResponse>(`/cart/items/${bookId}`, token));
   },
 
   async clearCart(token: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/cart`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}`);
-    }
+    await apiClient.delete<void>('/cart', token);
   },
 };

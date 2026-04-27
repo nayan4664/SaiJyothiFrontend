@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { CheckCircle, Package, Home, PartyPopper, Sparkles } from 'lucide-react';
 import { CartLineItem, isOrderDetails, OrderDetails } from '../types/order';
 import { useLanguage } from '../contexts/LanguageContext';
+import { BookCoverImage } from '../components/BookCoverImage';
 
 export const OrderSuccess: React.FC = () => {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
@@ -177,7 +178,7 @@ export const OrderSuccess: React.FC = () => {
             <div className="space-y-3">
               {orderDetails.items.map((item: CartLineItem) => (
                 <div key={item.id} className="flex items-center gap-4 rounded-lg bg-gray-50 p-4">
-                  <img src={item.image} alt={item.title} className="h-24 w-16 rounded object-cover" />
+                  <BookCoverImage src={item.image} alt={item.title} className="h-24 w-16 rounded object-cover" />
                   <div className="flex-1">
                     <h4 className="font-semibold text-gray-900">{item.title}</h4>
                     <p className="text-sm text-gray-600">

@@ -50,7 +50,7 @@ export const Navbar: React.FC = () => {
   const isDark = currentTheme === 'dark';
   const customerSupportLabel = language === 'hi' ? 'ग्राहक सहायता' : t('navbar.customerSupport');
   const eventsLabel = language === 'hi' ? 'कार्यक्रम' : t('navbar.events');
-  const feedbackLabel = language === 'hi' ? 'प्रतिक्रिया' : 'Feedback';
+  const testimonialsLabel = language === 'hi' ? 'प्रशंसा पत्र' : 'Testimonials';
   const cataloguesLabel = language === 'hi' ? 'कैटलॉग' : 'Catalogues';
   const distributorsLabel = language === 'hi' ? 'वितरक' : 'Distributors';
   const englishLabel = 'English';
@@ -175,7 +175,11 @@ export const Navbar: React.FC = () => {
                   </button>
                 </>
               ) : (
-                <Link to="/login" className="inline-flex items-center whitespace-nowrap rounded-full border border-transparent px-3 py-2 text-sm font-medium text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300" onClick={() => handleNavLinkClick('/login')}>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center whitespace-nowrap rounded-full border border-transparent px-3 py-2 text-sm font-medium text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300"
+                  onClick={() => handleNavLinkClick('/login')}
+                >
                   <User className="mr-1.5 h-4 w-4" />
                   {t('navbar.login')}
                 </Link>
@@ -210,8 +214,8 @@ export const Navbar: React.FC = () => {
             <Link to="/events" className="rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300" onClick={() => handleNavLinkClick('/events')}>
               {eventsLabel}
             </Link>
-            <Link to="/feedback" className="rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300" onClick={() => handleNavLinkClick('/feedback')}>
-              {feedbackLabel}
+            <Link to="/testimonials" className="rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300" onClick={() => handleNavLinkClick('/testimonials')}>
+              {testimonialsLabel}
             </Link>
             <Link to="/catalogues" className="rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-white/40 hover:bg-white/40 hover:text-cyan-700 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800/70 dark:hover:text-cyan-300" onClick={() => handleNavLinkClick('/catalogues')}>
               {cataloguesLabel}
@@ -318,8 +322,8 @@ export const Navbar: React.FC = () => {
               <Link to="/events" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-white/50 dark:text-slate-100 dark:hover:bg-slate-800" onClick={() => handleNavLinkClick('/events')}>
                 {eventsLabel}
               </Link>
-              <Link to="/feedback" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-white/50 dark:text-slate-100 dark:hover:bg-slate-800" onClick={() => handleNavLinkClick('/feedback')}>
-                {feedbackLabel}
+              <Link to="/testimonials" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-white/50 dark:text-slate-100 dark:hover:bg-slate-800" onClick={() => handleNavLinkClick('/testimonials')}>
+                {testimonialsLabel}
               </Link>
               <Link to="/catalogues" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-white/50 dark:text-slate-100 dark:hover:bg-slate-800" onClick={() => handleNavLinkClick('/catalogues')}>
                 {cataloguesLabel}

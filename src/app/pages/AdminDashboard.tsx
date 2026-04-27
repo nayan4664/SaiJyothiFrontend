@@ -18,6 +18,10 @@ import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { adminApi } from '../lib/admin-api';
+import { formatCurrency } from '../lib/formatters';
+import { validateAdminBook, type AdminBookField } from '../lib/validation';
+import { AdminBookForm } from '../components/admin/AdminBookForm';
+import { BookCoverImage } from '../components/BookCoverImage';
 import type { AdminBook, AdminBookPayload, AdminOrder, AdminUser, DashboardStats } from '../types/admin';
 
 const emptyBookForm: AdminBookPayload = {
@@ -214,8 +218,6 @@ export const AdminDashboard: React.FC = () => {
     { label: copy.customers, value: stats.totalUsers.toLocaleString(locale), icon: Users, accent: 'from-amber-500 to-orange-500' },
   ];
 
-  const formatCurrency = (amount: number) => `₹${amount.toLocaleString(locale)}`;
-
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [books, setBooks] = useState<AdminBook[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -227,6 +229,7 @@ export const AdminDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSavingBook, setIsSavingBook] = useState(false);
+  const [bookFormErrors, setBookFormErrors] = useState<Partial<Record<AdminBookField, string>>>({});
   const [deletingBookId, setDeletingBookId] = useState<number | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
   const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
@@ -302,6 +305,7 @@ export const AdminDashboard: React.FC = () => {
   const resetBookForm = () => {
     setBookForm(emptyBookForm);
     setEditingBookId(null);
+    setBookFormErrors({});
   };
 
   const handleBookFieldChange = (
@@ -314,6 +318,7 @@ export const AdminDashboard: React.FC = () => {
       ...current,
       [name]: numericFields.has(name) ? Number(value) : value,
     }));
+    setBookFormErrors((current) => ({ ...current, [name]: undefined }));
   };
 
   const focusEditor = () => {
@@ -343,6 +348,13 @@ export const AdminDashboard: React.FC = () => {
   const handleBookSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!authToken) return;
+
+    const validation = validateAdminBook(bookForm);
+    if (!validation.isValid) {
+      setBookFormErrors(validation.errors);
+      toast.error(copy.saveError);
+      return;
+    }
 
     setIsSavingBook(true);
 
@@ -544,27 +556,15 @@ export const AdminDashboard: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleBookSubmit} className="mt-6 grid gap-4 md:grid-cols-2">
-              <input name="title" value={bookForm.title} onChange={handleBookFieldChange} placeholder={copy.title} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="author" value={bookForm.author} onChange={handleBookFieldChange} placeholder={copy.author} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="category" value={bookForm.category} onChange={handleBookFieldChange} placeholder={copy.category} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="publisher" value={bookForm.publisher} onChange={handleBookFieldChange} placeholder={copy.publisher} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="price" type="number" step="0.01" min="0" value={bookForm.price} onChange={handleBookFieldChange} placeholder={copy.price} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="rating" type="number" step="0.1" min="0" max="5" value={bookForm.rating} onChange={handleBookFieldChange} placeholder={copy.rating} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="pages" type="number" min="1" value={bookForm.pages} onChange={handleBookFieldChange} placeholder={copy.pages} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="stock" type="number" min="0" value={bookForm.stock} onChange={handleBookFieldChange} placeholder={copy.stock} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="language" value={bookForm.language} onChange={handleBookFieldChange} placeholder={copy.bookLanguage} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="isbn" value={bookForm.isbn} onChange={handleBookFieldChange} placeholder={copy.isbn} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <input name="image" value={bookForm.image} onChange={handleBookFieldChange} placeholder={copy.imageUrl} className="md:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <textarea name="description" value={bookForm.description} onChange={handleBookFieldChange} placeholder={copy.description} rows={5} className="md:col-span-2 rounded-3xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:bg-white" required />
-              <button
-                type="submit"
-                disabled={isSavingBook}
-                className="md:col-span-2 inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 font-semibold text-white transition hover:bg-cyan-600 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {isSavingBook ? copy.saving : editingBookId === null ? copy.createBook : copy.saveChanges}
-              </button>
-            </form>
+            <AdminBookForm
+              bookForm={bookForm}
+              errors={bookFormErrors}
+              editingBookId={editingBookId}
+              isSavingBook={isSavingBook}
+              copy={copy}
+              onSubmit={handleBookSubmit}
+              onChange={handleBookFieldChange}
+            />
           </section>
           
           <section className="rounded-[2rem] border border-slate-200/80 bg-white/90 p-6 shadow-xl shadow-slate-200/70 backdrop-blur">
@@ -662,7 +662,7 @@ export const AdminDashboard: React.FC = () => {
                     }`}
                   >
                     <div className="flex flex-col gap-4 sm:flex-row">
-                      <img src={book.image} alt={book.title} className="h-36 w-24 rounded-2xl object-cover shadow-md" />
+                      <BookCoverImage src={book.image} alt={book.title} className="h-36 w-24 rounded-2xl object-cover shadow-md" />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-col gap-3">
                           <div className="flex flex-wrap items-start justify-between gap-3">

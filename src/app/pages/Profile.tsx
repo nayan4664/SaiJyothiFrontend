@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { accountApi } from '../lib/account-api';
+import { BookCoverImage } from '../components/BookCoverImage';
 import type { PasswordChangePayload, ProfilePayload, WishlistItem } from '../types/account';
 
 export const Profile: React.FC = () => {
@@ -364,7 +365,7 @@ export const Profile: React.FC = () => {
               <div className="mt-6 space-y-4">
                 {wishlist.map((item) => (
                   <div key={item.id} className="flex gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-4">
-                    <img src={item.image} alt={item.title} className="h-28 w-20 rounded-2xl object-cover" />
+                    <BookCoverImage src={item.image} alt={item.title} className="h-28 w-20 rounded-2xl object-cover" />
                     <div className="min-w-0 flex-1">
                       <Link to={`/book/${item.id}`} className="text-lg font-bold text-slate-900 hover:text-blue-600">
                         {item.title}

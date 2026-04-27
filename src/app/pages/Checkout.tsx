@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { CreditCard, Wallet, Building2 } from 'lucide-react';
-import { useCart } from '../contexts/CartContext';
-import { useAuth } from '../contexts/AuthContext';
-import { useLanguage } from '../contexts/LanguageContext';
+import { Building2, CreditCard, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { orderApi, type CheckoutPayload } from '../lib/order-api';
+import { useRazorpayPayment } from '../lib/useRazorpayPayment';
+import PaymentModal from '../components/PaymentModal';
+import { BookCoverImage } from '../components/BookCoverImage';
 
 type CheckoutField = keyof CheckoutPayload;
 
@@ -60,6 +63,7 @@ export const Checkout: React.FC = () => {
   const { user, authToken } = useAuth();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
+  const { processPayment, isPaymentProcessing } = useRazorpayPayment(authToken || '');
 
   const [formData, setFormData] = useState<CheckoutPayload>({
     fullName: user?.name || '',
@@ -74,6 +78,13 @@ export const Checkout: React.FC = () => {
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({});
   const [touchedFields, setTouchedFields] = useState<Partial<Record<CheckoutField, boolean>>>({});
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [liveMessage, setLiveMessage] = useState('');
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentModalStatus, setPaymentModalStatus] = useState<'initializing' | 'processing' | 'success' | 'failure' | 'idle'>('idle');
+  const [paymentModalMessage, setPaymentModalMessage] = useState<string | undefined>(undefined);
+  const [paymentOrderNumber, setPaymentOrderNumber] = useState<string | undefined>(undefined);
+  const [paymentOrderId, setPaymentOrderId] = useState<number | undefined>(undefined);
 
   const copy =
     language === 'hi'
@@ -102,6 +113,7 @@ export const Checkout: React.FC = () => {
           terms: 'ऑर्डर करके आप हमारे नियम और शर्तों से सहमत होते हैं',
           loadingCart: 'आपका कार्ट लोड हो रहा है...',
           addressPlaceholder: 'सड़क का पता, अपार्टमेंट, आदि',
+          processing: 'प्रोसेस हो रहा है...',
         }
       : {
           checkout: 'Checkout',
@@ -128,6 +140,7 @@ export const Checkout: React.FC = () => {
           terms: 'By placing your order, you agree to our Terms & Conditions',
           loadingCart: 'Loading your cart...',
           addressPlaceholder: 'Street address, apartment, suite, etc.',
+          processing: 'Processing...',
         };
 
   const statusCopy =
@@ -135,7 +148,7 @@ export const Checkout: React.FC = () => {
       ? {
           emptyCartToast: 'आपका कार्ट खाली है। चेकआउट से पहले किताबें जोड़ें।',
           cartEmptyError: 'आपका कार्ट खाली है।',
-          fixFields: 'कृपया हाइलाइट किए गए चेकआउट फ़ील्ड ठीक करें।',
+          fixFields: 'कृपया हाइलाइट किए गए चेकआउट फील्ड ठीक करें।',
           loginAgain: 'चेकआउट जारी रखने के लिए फिर से लॉगिन करें।',
           orderPlaced: 'ऑर्डर सफलतापूर्वक किया गया!',
           checkoutError: 'चेकआउट पूरा नहीं हो सका।',
@@ -156,6 +169,7 @@ export const Checkout: React.FC = () => {
 
   const shippingCost = cartTotal >= 500 ? 0 : 50;
   const total = cartTotal + shippingCost;
+  const demoFlag = (import.meta.env.VITE_DEMO_PAYMENTS as string | undefined) === 'true';
 
   useEffect(() => {
     if (!isCartReady || isSubmittingOrder) return;
@@ -212,7 +226,21 @@ export const Checkout: React.FC = () => {
       pincode: true,
       paymentMethod: true,
     });
-    return !Object.values(nextErrors).some(Boolean);
+    const isValid = !Object.values(nextErrors).some(Boolean);
+    if (!isValid) {
+      setLiveMessage(statusCopy.fixFields);
+      // focus first invalid field
+      const firstInvalid = (Object.keys(nextErrors) as CheckoutField[]).find((f) => !!nextErrors[f]);
+      const el = firstInvalid ? fieldRefs.current[firstInvalid] : null;
+      if (el && typeof (el as HTMLElement).focus === 'function') {
+        (el as HTMLElement).focus();
+        try {
+          (el as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (_) {}
+      }
+    }
+
+    return isValid;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -238,8 +266,8 @@ export const Checkout: React.FC = () => {
 
       const payload: CheckoutPayload = {
         fullName: formData.fullName.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim().replace(/[\s-]/g, ''),
         address: formData.address.trim(),
         city: formData.city.trim(),
         state: formData.state.trim(),
@@ -249,12 +277,51 @@ export const Checkout: React.FC = () => {
 
       const orderDetails = await orderApi.checkout(authToken, payload);
       localStorage.setItem('lastOrder', JSON.stringify(orderDetails));
-      await clearCart();
-      toast.success(statusCopy.orderPlaced);
-      navigate('/order-success');
+
+      if (formData.paymentMethod === 'cod') {
+        await clearCart();
+        toast.success(statusCopy.orderPlaced);
+        setLiveMessage(statusCopy.orderPlaced);
+        navigate('/order-success');
+        return;
+      }
+
+      // Open a visible payment modal and start the online payment flow
+      setPaymentOrderNumber(orderDetails.orderNumber);
+      setPaymentOrderId(orderDetails.id ?? undefined);
+      setPaymentModalOpen(true);
+      setPaymentModalStatus('initializing');
+      setPaymentModalMessage('Initializing payment...');
+
+      await processPayment(
+        orderDetails.id ?? 0,
+        orderDetails.orderId,
+        async () => {
+          // Payment success
+          setPaymentModalStatus('success');
+          setPaymentModalMessage('Payment confirmed');
+          try {
+            await clearCart();
+          } catch (_) {}
+          toast.success(statusCopy.orderPlaced);
+          // close modal after a short delay and navigate
+          setTimeout(() => {
+            setPaymentModalOpen(false);
+            navigate('/order-success');
+          }, 900);
+        },
+        () => {
+          // Payment failed or cancelled
+          setIsSubmittingOrder(false);
+          setPaymentModalStatus('failure');
+          setPaymentModalMessage('Payment was not completed.');
+        }
+      );
     } catch (error) {
       setIsSubmittingOrder(false);
-      toast.error(error instanceof Error ? error.message : statusCopy.checkoutError);
+      const msg = error instanceof Error ? error.message : statusCopy.checkoutError;
+      toast.error(msg);
+      setLiveMessage(msg);
     }
   };
 
@@ -275,81 +342,215 @@ export const Checkout: React.FC = () => {
         <h1 className="text-4xl font-bold text-gray-900 mb-8">{copy.checkout}</h1>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-lg shadow-md p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">{copy.contact}</h2>
-                <div className="grid md:grid-cols-2 gap-4">
+          {demoFlag ? (
+            <div className="mb-4">
+              <div className="rounded-md border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
+                Demo payments enabled: card/UPI will simulate locally. Turn off `VITE_DEMO_PAYMENTS` to use real gateway.
+              </div>
+            </div>
+          ) : null}
+          <div id="checkout-live" aria-live="assertive" className="sr-only">{liveMessage}</div>
+          <div className="grid gap-8 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
+              <div id="payment-methods" tabIndex={-1} className="rounded-lg bg-white p-6 shadow-md">
+                <h2 className="mb-4 text-xl font-bold text-gray-900">{copy.contact}</h2>
+                <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.fullName} *</label>
-                    <input type="text" name="fullName" required value={formData.fullName} onChange={handleChange} onBlur={() => handleBlur('fullName')} className={getFieldClassName('fullName')} placeholder="John Doe" />
-                    {touchedFields.fullName && errors.fullName && <p className="mt-2 text-sm text-red-600">{errors.fullName}</p>}
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.fullName} *</label>
+                    <input
+                      id="checkout-fullName"
+                      ref={(el) => (fieldRefs.current.fullName = el)}
+                      type="text"
+                      name="fullName"
+                      required
+                      aria-invalid={!!errors.fullName}
+                      aria-describedby={errors.fullName ? 'error-fullName' : undefined}
+                      value={formData.fullName}
+                      onChange={handleChange}
+                      onBlur={() => handleBlur('fullName')}
+                      className={getFieldClassName('fullName')}
+                      placeholder="John Doe"
+                    />
+                    {touchedFields.fullName && errors.fullName ? (
+                      <p id="error-fullName" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.fullName}</p>
+                    ) : null}
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.email} *</label>
-                    <input type="email" name="email" required value={formData.email} onChange={handleChange} onBlur={() => handleBlur('email')} className={getFieldClassName('email')} placeholder="you@example.com" />
-                    {touchedFields.email && errors.email && <p className="mt-2 text-sm text-red-600">{errors.email}</p>}
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.email} *</label>
+                    <input
+                      id="checkout-email"
+                      ref={(el) => (fieldRefs.current.email = el)}
+                      type="email"
+                      name="email"
+                      required
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? 'error-email' : undefined}
+                      value={formData.email}
+                      onChange={handleChange}
+                      onBlur={() => handleBlur('email')}
+                      className={getFieldClassName('email')}
+                      placeholder="you@example.com"
+                    />
+                    {touchedFields.email && errors.email ? (
+                      <p id="error-email" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.email}</p>
+                    ) : null}
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.phone} *</label>
-                    <input type="tel" name="phone" required value={formData.phone} onChange={handleChange} onBlur={() => handleBlur('phone')} className={getFieldClassName('phone')} placeholder="+91 98765 43210" />
-                    {touchedFields.phone && errors.phone && <p className="mt-2 text-sm text-red-600">{errors.phone}</p>}
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.phone} *</label>
+                    <input
+                      id="checkout-phone"
+                      ref={(el) => (fieldRefs.current.phone = el)}
+                      type="tel"
+                      name="phone"
+                      required
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? 'error-phone' : undefined}
+                      value={formData.phone}
+                      onChange={handleChange}
+                      onBlur={() => handleBlur('phone')}
+                      className={getFieldClassName('phone')}
+                      placeholder="+91 98765 43210"
+                    />
+                    {touchedFields.phone && errors.phone ? (
+                      <p id="error-phone" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.phone}</p>
+                    ) : null}
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow-md p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">{copy.shippingAddress}</h2>
+              <div className="rounded-lg bg-white p-6 shadow-md">
+                <h2 className="mb-4 text-xl font-bold text-gray-900">{copy.shippingAddress}</h2>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.address} *</label>
-                    <textarea name="address" required value={formData.address} onChange={handleChange} onBlur={() => handleBlur('address')} rows={3} className={`${getFieldClassName('address')} resize-none`} placeholder={copy.addressPlaceholder} />
-                    {touchedFields.address && errors.address && <p className="mt-2 text-sm text-red-600">{errors.address}</p>}
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.address} *</label>
+                    <textarea
+                      id="checkout-address"
+                      ref={(el) => (fieldRefs.current.address = el)}
+                      name="address"
+                      required
+                      aria-invalid={!!errors.address}
+                      aria-describedby={errors.address ? 'error-address' : undefined}
+                      value={formData.address}
+                      onChange={handleChange}
+                      onBlur={() => handleBlur('address')}
+                      rows={3}
+                      className={`${getFieldClassName('address')} resize-none`}
+                      placeholder={copy.addressPlaceholder}
+                    />
+                    {touchedFields.address && errors.address ? (
+                      <p id="error-address" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.address}</p>
+                    ) : null}
                   </div>
-                  <div className="grid md:grid-cols-3 gap-4">
+                  <div className="grid gap-4 md:grid-cols-3">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.city} *</label>
-                      <input type="text" name="city" required value={formData.city} onChange={handleChange} onBlur={() => handleBlur('city')} className={getFieldClassName('city')} placeholder={copy.city} />
-                      {touchedFields.city && errors.city && <p className="mt-2 text-sm text-red-600">{errors.city}</p>}
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.city} *</label>
+                      <input
+                        id="checkout-city"
+                        ref={(el) => (fieldRefs.current.city = el)}
+                        type="text"
+                        name="city"
+                        required
+                        aria-invalid={!!errors.city}
+                        aria-describedby={errors.city ? 'error-city' : undefined}
+                        value={formData.city}
+                        onChange={handleChange}
+                        onBlur={() => handleBlur('city')}
+                        className={getFieldClassName('city')}
+                        placeholder={copy.city}
+                      />
+                      {touchedFields.city && errors.city ? (
+                        <p id="error-city" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.city}</p>
+                      ) : null}
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.state} *</label>
-                      <input type="text" name="state" required value={formData.state} onChange={handleChange} onBlur={() => handleBlur('state')} className={getFieldClassName('state')} placeholder={copy.state} />
-                      {touchedFields.state && errors.state && <p className="mt-2 text-sm text-red-600">{errors.state}</p>}
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.state} *</label>
+                      <input
+                        id="checkout-state"
+                        ref={(el) => (fieldRefs.current.state = el)}
+                        type="text"
+                        name="state"
+                        required
+                        aria-invalid={!!errors.state}
+                        aria-describedby={errors.state ? 'error-state' : undefined}
+                        value={formData.state}
+                        onChange={handleChange}
+                        onBlur={() => handleBlur('state')}
+                        className={getFieldClassName('state')}
+                        placeholder={copy.state}
+                      />
+                      {touchedFields.state && errors.state ? (
+                        <p id="error-state" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.state}</p>
+                      ) : null}
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">{copy.pincode} *</label>
-                      <input type="text" name="pincode" required value={formData.pincode} onChange={handleChange} onBlur={() => handleBlur('pincode')} className={getFieldClassName('pincode')} placeholder="123456" />
-                      {touchedFields.pincode && errors.pincode && <p className="mt-2 text-sm text-red-600">{errors.pincode}</p>}
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">{copy.pincode} *</label>
+                      <input
+                        id="checkout-pincode"
+                        ref={(el) => (fieldRefs.current.pincode = el)}
+                        type="text"
+                        name="pincode"
+                        required
+                        aria-invalid={!!errors.pincode}
+                        aria-describedby={errors.pincode ? 'error-pincode' : undefined}
+                        value={formData.pincode}
+                        onChange={handleChange}
+                        onBlur={() => handleBlur('pincode')}
+                        className={getFieldClassName('pincode')}
+                        placeholder="123456"
+                      />
+                      {touchedFields.pincode && errors.pincode ? (
+                        <p id="error-pincode" role="alert" aria-live="assertive" className="mt-2 text-sm text-red-600">{errors.pincode}</p>
+                      ) : null}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg shadow-md p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">{copy.paymentMethod}</h2>
+              <div className="rounded-lg bg-white p-6 shadow-md">
+                <h2 className="mb-4 text-xl font-bold text-gray-900">{copy.paymentMethod}</h2>
                 <div className="space-y-3">
-                  <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
-                    <input type="radio" name="paymentMethod" value="cod" checked={formData.paymentMethod === 'cod'} onChange={handleChange} className="w-5 h-5 text-blue-600" />
-                    <Wallet className="h-6 w-6 ml-3 mr-3 text-blue-600" />
+                  <label className="flex cursor-pointer items-center rounded-lg border-2 border-gray-200 p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="cod"
+                      checked={formData.paymentMethod === 'cod'}
+                      onChange={handleChange}
+                      className="h-5 w-5 text-blue-600"
+                    />
+                    <Wallet className="ml-3 mr-3 h-6 w-6 text-blue-600" />
                     <div className="flex-1">
                       <span className="font-semibold text-gray-900">{copy.cashOnDelivery}</span>
                       <p className="text-sm text-gray-600">{copy.payOnReceive}</p>
                     </div>
                   </label>
 
-                  <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
-                    <input type="radio" name="paymentMethod" value="card" checked={formData.paymentMethod === 'card'} onChange={handleChange} className="w-5 h-5 text-blue-600" />
-                    <CreditCard className="h-6 w-6 ml-3 mr-3 text-blue-600" />
+                  <label className="flex cursor-pointer items-center rounded-lg border-2 border-gray-200 p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="card"
+                      checked={formData.paymentMethod === 'card'}
+                      onChange={handleChange}
+                      className="h-5 w-5 text-blue-600"
+                    />
+                    <CreditCard className="ml-3 mr-3 h-6 w-6 text-blue-600" />
                     <div className="flex-1">
                       <span className="font-semibold text-gray-900">{copy.card}</span>
                       <p className="text-sm text-gray-600">{copy.cardDemo}</p>
                     </div>
                   </label>
 
-                  <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
-                    <input type="radio" name="paymentMethod" value="upi" checked={formData.paymentMethod === 'upi'} onChange={handleChange} className="w-5 h-5 text-blue-600" />
-                    <Building2 className="h-6 w-6 ml-3 mr-3 text-blue-600" />
+                  <label className="flex cursor-pointer items-center rounded-lg border-2 border-gray-200 p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="upi"
+                      checked={formData.paymentMethod === 'upi'}
+                      onChange={handleChange}
+                      className="h-5 w-5 text-blue-600"
+                    />
+                    <Building2 className="ml-3 mr-3 h-6 w-6 text-blue-600" />
                     <div className="flex-1">
                       <span className="font-semibold text-gray-900">{copy.upi}</span>
                       <p className="text-sm text-gray-600">{copy.upiDemo}</p>
@@ -360,23 +561,25 @@ export const Checkout: React.FC = () => {
             </div>
 
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-md p-6 sticky top-20">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">{copy.orderSummary}</h2>
+              <div className="sticky top-20 rounded-lg bg-white p-6 shadow-md">
+                <h2 className="mb-4 text-xl font-bold text-gray-900">{copy.orderSummary}</h2>
 
-                <div className="space-y-3 mb-6 max-h-64 overflow-y-auto">
+                <div className="mb-6 max-h-64 space-y-3 overflow-y-auto">
                   {cart.map((item) => (
                     <div key={item.id} className="flex gap-3">
-                      <img src={item.image} alt={item.title} className="w-16 h-24 object-cover rounded" />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-semibold text-gray-900 truncate">{item.title}</h4>
-                        <p className="text-xs text-gray-600">{copy.qty}: {item.quantity}</p>
+                      <BookCoverImage src={item.image} alt={item.title} className="h-24 w-16 rounded object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <h4 className="truncate text-sm font-semibold text-gray-900">{item.title}</h4>
+                        <p className="text-xs text-gray-600">
+                          {copy.qty}: {item.quantity}
+                        </p>
                         <p className="text-sm font-bold text-gray-900">₹{item.price * item.quantity}</p>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-t pt-4 space-y-2">
+                <div className="space-y-2 border-t pt-4">
                   <div className="flex justify-between text-gray-700">
                     <span>{copy.subtotal}</span>
                     <span>₹{cartTotal}</span>
@@ -387,17 +590,81 @@ export const Checkout: React.FC = () => {
                       {shippingCost === 0 ? t('common.free') : `₹${shippingCost}`}
                     </span>
                   </div>
-                  <div className="border-t pt-2 flex justify-between text-lg font-bold text-gray-900">
+                  <div className="flex justify-between border-t pt-2 text-lg font-bold text-gray-900">
                     <span>{t('common.total')}</span>
                     <span>₹{total}</span>
                   </div>
                 </div>
 
-                <button type="submit" className="w-full mt-6 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
-                  {copy.placeOrder}
+                <button
+                  type="submit"
+                  disabled={isSubmittingOrder || isPaymentProcessing}
+                  aria-label={copy.placeOrder}
+                  aria-disabled={isSubmittingOrder || isPaymentProcessing}
+                  tabIndex={0}
+                  className="mt-6 w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:bg-gray-400"
+                >
+                  {isSubmittingOrder || isPaymentProcessing ? copy.processing : copy.placeOrder}
                 </button>
 
-                <p className="mt-4 text-xs text-gray-600 text-center">{copy.terms}</p>
+                <PaymentModal
+                  open={paymentModalOpen}
+                  onOpenChange={(open) => {
+                    setPaymentModalOpen(open);
+                    if (!open) {
+                      setPaymentModalStatus('idle');
+                      setPaymentModalMessage(undefined);
+                    }
+                  }}
+                  status={paymentModalStatus}
+                  message={paymentModalMessage}
+                  orderNumber={paymentOrderNumber}
+                  onRetry={async () => {
+                    // allow user to reattempt the payment flow
+                    setPaymentModalStatus('initializing');
+                    setPaymentModalMessage('Retrying payment...');
+                    try {
+                      if (!paymentOrderId) throw new Error('No pending order to retry');
+                      await processPayment(
+                        paymentOrderId,
+                        paymentOrderNumber ?? '',
+                        async () => {
+                          setPaymentModalStatus('success');
+                          setPaymentModalMessage('Payment confirmed');
+                          try {
+                            await clearCart();
+                          } catch (_) {}
+                          toast.success(statusCopy.orderPlaced);
+                          setTimeout(() => {
+                            setPaymentModalOpen(false);
+                            navigate('/order-success');
+                          }, 900);
+                        },
+                        () => {
+                          setPaymentModalStatus('failure');
+                          setPaymentModalMessage('Payment was not completed.');
+                        }
+                      );
+                    } catch (err) {
+                      setPaymentModalStatus('failure');
+                      setPaymentModalMessage((err as Error)?.message ?? 'Retry failed');
+                    }
+                  }}
+                  onBack={() => {
+                    // Close modal and return focus to payment methods so user can change selection
+                    setPaymentModalOpen(false);
+                    setPaymentModalStatus('idle');
+                    setPaymentModalMessage(undefined);
+                    setIsSubmittingOrder(false);
+                    setLiveMessage('You can change the payment method now.');
+                    try {
+                      const pm = document.getElementById('payment-methods');
+                      if (pm) pm.focus();
+                    } catch (_) {}
+                  }}
+                />
+
+                <p className="mt-4 text-center text-xs text-gray-600">{copy.terms}</p>
               </div>
             </div>
           </div>

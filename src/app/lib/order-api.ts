@@ -1,38 +1,5 @@
 import type { OrderDetails } from '../types/order';
-
-const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'http://localhost:8080/api';
-
-interface ApiErrorResponse {
-  message?: string;
-  validationErrors?: Record<string, string>;
-}
-
-const parseJson = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-
-    try {
-      const payload = (await response.json()) as ApiErrorResponse;
-      if (payload.validationErrors && Object.keys(payload.validationErrors).length > 0) {
-        message = Object.values(payload.validationErrors)[0] ?? message;
-      } else if (payload.message) {
-        message = payload.message;
-      }
-    } catch {
-      // Ignore parse errors.
-    }
-
-    throw new Error(message);
-  }
-
-  return response.json() as Promise<T>;
-};
-
-const getAuthHeaders = (token: string) => ({
-  'Content-Type': 'application/json',
-  Authorization: `Bearer ${token}`,
-});
+import { apiClient } from './api-client';
 
 export interface CheckoutPayload {
   fullName: string;
@@ -106,35 +73,14 @@ const mapOrder = (order: BackendOrder): OrderDetails => ({
 
 export const orderApi = {
   async checkout(token: string, payload: CheckoutPayload): Promise<OrderDetails> {
-    const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
-      method: 'POST',
-      headers: getAuthHeaders(token),
-      body: JSON.stringify(payload),
-    });
-
-    const order = await parseJson<BackendOrder>(response);
-    return mapOrder(order);
+    return mapOrder(await apiClient.post<BackendOrder>('/orders/checkout', payload, token));
   },
 
   async getOrders(token: string): Promise<OrderDetails[]> {
-    const response = await fetch(`${API_BASE_URL}/orders`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    const orders = await parseJson<BackendOrder[]>(response);
-    return orders.map(mapOrder);
+    return (await apiClient.get<BackendOrder[]>('/orders', token)).map(mapOrder);
   },
 
   async getOrder(token: string, orderId: number): Promise<OrderDetails> {
-    const response = await fetch(`${API_BASE_URL}/orders/${orderId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    const order = await parseJson<BackendOrder>(response);
-    return mapOrder(order);
+    return mapOrder(await apiClient.get<BackendOrder>(`/orders/${orderId}`, token));
   },
 };

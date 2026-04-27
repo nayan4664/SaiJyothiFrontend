@@ -1,7 +1,5 @@
 import type { StoreContent } from '../types/content';
-
-const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'http://localhost:8080/api';
+import { apiClient } from './api-client';
 
 const fallbackStoreContent: StoreContent = {
   upcoming: [
@@ -131,9 +129,9 @@ const fallbackStoreContent: StoreContent = {
       city: 'Nagpur',
       partnerName: 'Sai Jyothi Publication Store',
       contactPerson: 'Main store and dispatch desk',
-      phone: '+91 99236 93506',
-      address: '43HQ+PG6 Jattarodi, Indra Nagar, Nagpur, Maharashtra 440003',
-      mapQuery: '43HQ+PG6 jattarodi, Indra Nagar, Nagpur, Maharashtra 440003',
+      phone: '+91 9764673503',
+      address: 'Plot no 29 Behind T.B.Ward Indira Nagar Nagpur - 440003',
+      mapQuery: 'Plot no 29 Behind T.B.Ward Indira Nagar Nagpur 440003',
     },
     {
       city: 'Amravati',
@@ -162,20 +160,10 @@ const fallbackStoreContent: StoreContent = {
   ],
 };
 
-const parseJson = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || `Request failed with status ${response.status}`);
-  }
-
-  return response.json() as Promise<T>;
-};
-
 export const contentApi = {
   async getStoreContent(): Promise<StoreContent> {
     try {
-      const response = await fetch(`${API_BASE_URL}/content`);
-      return await parseJson<StoreContent>(response);
+      return await apiClient.get<StoreContent>('/content');
     } catch {
       return fallbackStoreContent;
     }

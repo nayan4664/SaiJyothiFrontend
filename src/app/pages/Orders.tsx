@@ -4,6 +4,7 @@ import { PackageCheck, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { orderApi } from '../lib/order-api';
+import { BookCoverImage } from '../components/BookCoverImage';
 import type { OrderDetails } from '../types/order';
 
 export const Orders: React.FC = () => {
@@ -163,7 +164,7 @@ export const Orders: React.FC = () => {
                   <div className="space-y-4">
                     {order.items.map((item) => (
                       <div key={`${order.orderId}-${item.id}`} className="flex gap-4 rounded-xl bg-gray-50 p-4">
-                        <img src={item.image} alt={item.title} className="h-24 w-16 rounded object-cover" />
+                        <BookCoverImage src={item.image} alt={item.title} className="h-24 w-16 rounded object-cover" />
                         <div className="min-w-0 flex-1">
                           <h2 className="font-semibold text-gray-900">{item.title}</h2>
                           <p className="text-sm text-gray-600">

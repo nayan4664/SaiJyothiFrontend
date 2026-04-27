@@ -5,6 +5,7 @@ import type { Book } from '../types/book';
 
 interface CartItem extends Book {
   quantity: number;
+  lineTotal: number;
 }
 
 interface CartContextType {
@@ -16,6 +17,7 @@ interface CartContextType {
   cartTotal: number;
   cartCount: number;
   isCartReady: boolean;
+  isCartSyncing: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -39,14 +41,21 @@ const isCartItem = (value: unknown): value is CartItem => {
     typeof item.pages === 'number' &&
     typeof item.publisher === 'string' &&
     typeof item.language === 'string' &&
-    typeof item.quantity === 'number'
+    typeof item.quantity === 'number' &&
+    typeof item.lineTotal === 'number'
   );
 };
 
 const getGuestCartStorageKey = () => 'cart:guest';
 
 const toCartItems = (items: PersistedCartItem[]): CartItem[] =>
-  items.map(({ lineTotal: _lineTotal, ...item }) => item);
+  items.map((item) => item);
+
+const toGuestCartItem = (book: Book, quantity: number): CartItem => ({
+  ...book,
+  quantity,
+  lineTotal: book.price * quantity,
+});
 
 const readGuestCart = (): CartItem[] => {
   const savedCart = localStorage.getItem(getGuestCartStorageKey());
@@ -71,6 +80,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { user, authToken } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartReady, setIsCartReady] = useState(false);
+  const [isCartSyncing, setIsCartSyncing] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -84,6 +94,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           let response = await cartApi.getCart(authToken);
 
           if (guestCart.length > 0) {
+            setIsCartSyncing(true);
             const mergedQuantities = new Map<number, number>();
 
             for (const item of response.items) {
@@ -113,6 +124,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           }
         } finally {
           if (isActive) {
+            setIsCartSyncing(false);
             setIsCartReady(true);
           }
         }
@@ -153,10 +165,12 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const existingItem = prevCart.find((item) => item.id === book.id);
       if (existingItem) {
         return prevCart.map((item) =>
-          item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item
+          item.id === book.id
+            ? { ...item, quantity: item.quantity + 1, lineTotal: item.price * (item.quantity + 1) }
+            : item
         );
       }
-      return [...prevCart, { ...book, quantity: 1 }];
+      return [...prevCart, toGuestCartItem(book, 1)];
     });
   };
 
@@ -183,7 +197,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     setCart((prevCart) =>
-      prevCart.map((item) => (item.id === bookId ? { ...item, quantity } : item))
+      prevCart.map((item) =>
+        item.id === bookId ? { ...item, quantity, lineTotal: item.price * quantity } : item
+      )
     );
   };
 
@@ -195,7 +211,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setCart([]);
   };
 
-  const cartTotal = cart.reduce((total, item) => total + item.price * item.quantity, 0);
+  const cartTotal = cart.reduce((total, item) => total + item.lineTotal, 0);
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
 
   return (
@@ -209,6 +225,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         cartTotal,
         cartCount,
         isCartReady,
+        isCartSyncing,
       }}
     >
       {children}

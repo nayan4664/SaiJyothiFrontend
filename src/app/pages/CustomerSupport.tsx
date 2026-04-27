@@ -37,6 +37,9 @@ const getFaqs = (language: string) => [
 
 export const CustomerSupport: React.FC = () => {
   const { language } = useLanguage();
+  const contactPhone = '+91 9764673503';
+  const telPhone = '9764673503';
+  const whatsappLink = 'https://wa.me/919764673503';
 
   const copy =
     language === 'hi'
@@ -95,20 +98,20 @@ export const CustomerSupport: React.FC = () => {
                   <span>{copy.emailLabel}: info@saijyothi.com</span>
                 </a>
                 <a
-                  href="https://wa.me/919923693506"
+                  href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:border-cyan-300/40 hover:bg-cyan-300/10"
                 >
                   <MessageCircle className="mr-3 h-4 w-4 text-cyan-300" />
-                  <span>{copy.whatsappLabel}: +91 99236 93506</span>
+                  <span>{copy.whatsappLabel}: {contactPhone}</span>
                 </a>
                 <a
-                  href="tel:9923693506"
+                  href={`tel:${telPhone}`}
                   className="flex items-center rounded-2xl border border-white/10 bg-white/5 px-4 py-3 transition hover:border-cyan-300/40 hover:bg-cyan-300/10"
                 >
                   <Phone className="mr-3 h-4 w-4 text-cyan-300" />
-                  <span>{copy.phoneLabel}: +91 99236 93506</span>
+                  <span>{copy.phoneLabel}: {contactPhone}</span>
                 </a>
               </div>
               <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">

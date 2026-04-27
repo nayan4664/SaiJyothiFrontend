@@ -82,8 +82,7 @@ const translations = {
     footer: {
       club: 'Book Lovers Club',
       releases: 'Discover new releases every week',
-      about:
-        'Your trusted source for quality books across all genres. Empowering readers since 2010.',
+      about: 'Your trusted source for quality books across all genres. Empowering readers since 2010.',
       quickLinks: 'Quick Links',
       allBooks: 'All Books',
       customerService: 'Customer Service',
@@ -106,27 +105,27 @@ const translations = {
       about: {
         title: 'About Us',
         description:
-          'Sai Jyothi Publication is dedicated to helping readers, students, and professionals discover meaningful books across genres. We curate quality titles and make book discovery simple and enjoyable.',
+          'Sai Jyothi Publication helps readers, students, and professionals discover meaningful books across genres with a simple and welcoming storefront experience.',
       },
       faq: {
         title: 'Frequently Asked Questions',
         description:
-          'For this demo store: orders above ₹500 are eligible for free shipping, checkout requires login, and support is available through email and WhatsApp. You can browse by category, search, and track cart items in real time.',
+          'Orders above Rs.500 are eligible for free shipping, checkout requires login, and support is available through email and WhatsApp in this demo store.',
       },
       shipping: {
         title: 'Shipping & Returns',
         description:
-          'Standard delivery takes 5-7 business days. Orders above ₹500 ship free. Returns are accepted within 7 days for eligible items in original condition.',
+          'Standard delivery takes 5-7 business days. Orders above Rs.500 ship free. Returns are accepted within 7 days for eligible items in original condition.',
       },
       privacy: {
         title: 'Privacy Policy',
         description:
-          'This demo stores basic session data like cart and login details in local storage to improve user experience. No external payment is processed in this demo environment.',
+          'This demo stores basic session data like cart and login details in local storage to improve the user experience. No external payment is processed here.',
       },
       terms: {
         title: 'Terms & Conditions',
         description:
-          'By using this demo storefront, you agree to standard browsing and demo-order behavior. Prices, offers, and availability shown here are for demonstration purposes only.',
+          'By using this demo storefront, you agree to standard browsing and demo-order behavior. Prices, offers, and availability are shown for demonstration purposes.',
       },
     },
   },
@@ -209,8 +208,7 @@ const translations = {
     footer: {
       club: 'बुक लवर्स क्लब',
       releases: 'हर सप्ताह नई रिलीज़ खोजें',
-      about:
-        'सभी श्रेणियों में बेहतरीन पुस्तकों का आपका विश्वसनीय स्रोत। 2010 से पाठकों को सशक्त बना रहे हैं।',
+      about: 'सभी श्रेणियों में बेहतरीन पुस्तकों का आपका विश्वसनीय स्रोत। 2010 से पाठकों को सशक्त बना रहे हैं।',
       quickLinks: 'त्वरित लिंक',
       allBooks: 'सभी पुस्तकें',
       customerService: 'ग्राहक सेवा',
@@ -233,27 +231,27 @@ const translations = {
       about: {
         title: 'हमारे बारे में',
         description:
-          'साई ज्योति पब्लिकेशन पाठकों, छात्रों और पेशेवरों को विभिन्न श्रेणियों में सार्थक पुस्तकें खोजने में मदद करने के लिए समर्पित है। हम गुणवत्तापूर्ण शीर्षकों का चयन करते हैं और पुस्तक खोज को आसान और आनंददायक बनाते हैं।',
+          'साई ज्योति पब्लिकेशन पाठकों, छात्रों और पेशेवरों को अलग-अलग श्रेणियों में सार्थक पुस्तकें खोजने में मदद करता है।',
       },
       faq: {
         title: 'अक्सर पूछे जाने वाले प्रश्न',
         description:
-          'इस डेमो स्टोर के लिए: ₹500 से ऊपर के ऑर्डर पर मुफ्त शिपिंग है, चेकआउट के लिए लॉगिन जरूरी है, और सहायता ईमेल तथा व्हाट्सऐप पर उपलब्ध है। आप श्रेणी के अनुसार ब्राउज़ कर सकते हैं, खोज सकते हैं और अपने कार्ट आइटम ट्रैक कर सकते हैं।',
+          'इस डेमो स्टोर में Rs.500 से ऊपर के ऑर्डर पर मुफ्त शिपिंग है, चेकआउट के लिए लॉगिन जरूरी है, और सहायता ईमेल तथा व्हाट्सऐप पर उपलब्ध है।',
       },
       shipping: {
         title: 'शिपिंग और रिटर्न',
         description:
-          'सामान्य डिलीवरी में 5-7 कार्यदिवस लगते हैं। ₹500 से ऊपर के ऑर्डर पर मुफ्त शिपिंग है। योग्य वस्तुओं को मूल स्थिति में 7 दिनों के भीतर लौटाया जा सकता है।',
+          'सामान्य डिलीवरी में 5-7 कार्यदिवस लगते हैं। Rs.500 से ऊपर के ऑर्डर पर मुफ्त शिपिंग है। योग्य वस्तुओं को 7 दिनों के भीतर लौटाया जा सकता है।',
       },
       privacy: {
         title: 'गोपनीयता नीति',
         description:
-          'यह डेमो उपयोगकर्ता अनुभव बेहतर करने के लिए कार्ट और लॉगिन जैसी मूल सत्र जानकारी लोकल स्टोरेज में रखता है। इस डेमो वातावरण में कोई बाहरी भुगतान प्रोसेस नहीं किया जाता।',
+          'यह डेमो बेहतर अनुभव के लिए कार्ट और लॉगिन जैसी बुनियादी जानकारी लोकल स्टोरेज में रखता है। इस डेमो वातावरण में कोई बाहरी भुगतान प्रोसेस नहीं किया जाता।',
       },
       terms: {
         title: 'नियम और शर्तें',
         description:
-          'इस डेमो स्टोरफ्रंट का उपयोग करके, आप सामान्य ब्राउज़िंग और डेमो-ऑर्डर व्यवहार से सहमत होते हैं। यहां दिखाए गए मूल्य, ऑफर और उपलब्धता केवल प्रदर्शन उद्देश्यों के लिए हैं।',
+          'इस डेमो स्टोरफ्रंट का उपयोग करके आप सामान्य ब्राउज़िंग और डेमो-ऑर्डर व्यवहार से सहमत होते हैं। यहां दिखाए गए मूल्य और ऑफर प्रदर्शन के उद्देश्य से हैं।',
       },
     },
   },

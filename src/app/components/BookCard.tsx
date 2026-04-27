@@ -5,6 +5,7 @@ import { useCart } from '../contexts/CartContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { toast } from 'sonner';
 import type { Book } from '../types/book';
+import { BookCoverImage } from './BookCoverImage';
 
 interface BookCardProps {
   book: Book;
@@ -31,7 +32,7 @@ export const BookCard: React.FC<BookCardProps> = ({ book }) => {
       className="group animate-card-flow flex h-full flex-col overflow-hidden rounded-lg bg-white shadow-md transition-shadow duration-300 hover:shadow-xl"
     >
       <div className="relative aspect-[3/4] overflow-hidden">
-        <img
+        <BookCoverImage
           src={book.image}
           alt={book.title}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

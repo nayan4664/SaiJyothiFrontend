@@ -140,7 +140,7 @@ export const Home: React.FC = () => {
   const bestSellers = books.filter((book) => book.rating >= 4.7).slice(0, 8);
   const newArrivals = books.slice(10, 18);
   const whatsappLink =
-    'https://wa.me/917038890264?text=Hello%2C%20I%20want%20to%20buy%20this%20book.%20Please%20share%20details.';
+    'https://wa.me/919764673503?text=Hello%2C%20I%20want%20to%20buy%20this%20book.%20Please%20share%20details.';
 
   const slideCopy =
     language === 'hi'
@@ -639,11 +639,11 @@ export const Home: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
               <span className="inline-flex items-center rounded-full border border-cyan-400/30 bg-cyan-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
-                Feedback
+                Testimonials
               </span>
               <h2 className="mt-4 text-4xl font-black text-white md:text-5xl">Why Readers and Institutions Trust Us</h2>
               <p className="mt-3 max-w-3xl mx-auto text-lg text-slate-300">
-                Feedback from students, librarians, and coordinators who rely on Sai Jyothi for personal, academic, and institutional orders.
+                Testimonials from students, librarians, and coordinators who rely on Sai Jyothi for personal, academic, and institutional orders.
               </p>
             </div>
 
@@ -665,8 +665,8 @@ export const Home: React.FC = () => {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <Link to="/feedback" className="inline-flex items-center rounded-full bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
-                View All Feedback
+              <Link to="/testimonials" className="inline-flex items-center rounded-full bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+                View All Testimonials
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </div>

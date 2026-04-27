@@ -38,6 +38,7 @@ export const router = createBrowserRouter([
   { path: '/customer-support', element: <Layout><CustomerSupport /></Layout> },
   { path: '/events', element: <Layout><Events /></Layout> },
   { path: '/feedback', element: <Layout><Feedback /></Layout> },
+  { path: '/testimonials', element: <Layout><Feedback /></Layout> },
   { path: '/catalogues', element: <Layout><Catalogues /></Layout> },
   { path: '/distributors', element: <Layout><Distributors /></Layout> },
   { path: '/book/:id', element: <Layout><BookDetail /></Layout> },
